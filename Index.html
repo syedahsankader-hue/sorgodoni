@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>স্বর্গধ্বনি - ইসলামিক অ্যাপ</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', 'Traditional Arabic', sans-serif;
+            background: #0a0f1a;
+            min-height: 100vh;
+            color: #ffffff;
+        }
+
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, #0d2b4e, #0a0f1a);
+            z-index: -2;
+        }
+
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M20,20 L30,10 L40,20 L30,30 Z" fill="rgba(255,215,0,0.02)"/><circle cx="70" cy="40" r="3" fill="rgba(255,215,0,0.03)"/><circle cx="15" cy="70" r="2" fill="rgba(255,215,0,0.02)"/></svg>');
+            background-repeat: repeat;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        /* স্প্ল্যাশ স্ক্রিন */
+        .splash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0f1a, #0d2b4e);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            animation: fadeOut 1.8s ease-in-out forwards;
+        }
+
+        .splash-content {
+            text-align: center;
+            animation: floatUp 0.8s ease;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(30px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .splash-content h1 {
+            font-size: 48px;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #ffd700, #ffb347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .splash-content .author {
+            color: rgba(255,215,0,0.8);
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            margin: 30px auto;
+            border: 3px solid rgba(255,215,0,0.2);
+            border-top: 3px solid #ffd700;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; visibility: visible; }
+            85% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* নাভবার */
+        .navbar {
+            background: rgba(10,15,26,0.95);
+            backdrop-filter: blur(15px);
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,215,0,0.15);
+        }
+
+        .nav-title {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffd700, #ffb347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .nav-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .online-status {
+            font-size: 10px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: rgba(76,175,80,0.15);
+            color: #4caf50;
+            border: 1px solid rgba(76,175,80,0.3);
+        }
+
+        .online-status.offline {
+            background: rgba(255,152,0,0.15);
+            color: #ff9800;
+            border-color: rgba(255,152,0,0.3);
+        }
+
+        .lang-switch {
+            background: rgba(255,215,0,0.1);
+            border: 1px solid rgba(255,215,0,0.2);
+            border-radius: 25px;
+            padding: 5px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #ffd700;
+            transition: all 0.3s;
+        }
+
+        .lang-switch:hover {
+            background: rgba(255,215,0,0.2);
+        }
+
+        .three-dots-menu {
+            position: relative;
+        }
+
+        .three-dots-btn {
+            background: rgba(255,215,0,0.1);
+            border: 1px solid rgba(255,215,0,0.2);
+            border-radius: 25px;
+            padding: 5px 12px;
+            cursor: pointer;
+            font-size: 16px;
+            color: #ffd700;
+            transition: all 0.3s;
+        }
+
+        .three-dots-btn:hover {
+            background: rgba(255,215,0,0.2);
+        }
+
+        .dropdown-three {
+            position: absolute;
+            top: 40px;
+            right: 0;
+            background: #112240;
+            border-radius: 12px;
+            backdrop-filter: blur(15px);
+            overflow: hidden;
+            z-index: 200;
+            border: 1px solid rgba(255,215,0,0.2);
+            display: none;
+            min-width: 160px;
+        }
+
+        .dropdown-three.show {
+            display: block;
+            animation: slideDown 0.2s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dropdown-three-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ccd6f6;
+            font-size: 13px;
+        }
+
+        .dropdown-three-item:hover {
+            background: rgba(255,215,0,0.1);
+            color: #ffd700;
+        }
+
+        /* তথ্য বাটন সেকশন - সার্চ বারের উপরে */
+        .info-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            padding: 0 20px 15px 20px;
+        }
+
+        .info-btn {
+            background: rgba(255,215,0,0.1);
+            border: 1px solid rgba(255,215,0,0.2);
+            border-radius: 40px;
+            padding: 8px 20px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #ffd700;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-btn:hover {
+            background: rgba(255,215,0,0.2);
+            transform: translateY(-2px);
+        }
+
+        /* সার্চ বার */
+        .search-container {
+            padding: 0 20px 20px 20px;
+        }
+
+        .search-wrapper {
+            position: relative;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255,215,0,0.5);
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 14px 20px 14px 50px;
+            border: 2px solid rgba(255,215,0,0.15);
+            border-radius: 50px;
+            background: rgba(255,255,255,0.05);
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: #ffd700;
+            background: rgba(255,255,255,0.08);
+            box-shadow: 0 0 15px rgba(255,215,0,0.1);
+        }
+
+        #searchInput::placeholder {
+            color: rgba(255,255,255,0.3);
+        }
+
+        /* ক্যাটাগরি ট্যাব */
+        .category-tabs {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding: 0 20px 20px 20px;
+            scrollbar-width: none;
+        }
+
+        .category-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .cat-tab {
+            padding: 10px 24px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,215,0,0.15);
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            font-size: 14px;
+            font-weight: 500;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .cat-tab.active {
+            background: linear-gradient(135deg, #ffd700, #ffb347);
+            color: #0a0f1a;
+            border-color: transparent;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(255,215,0,0.2);
+        }
+
+        .cat-tab:hover:not(.active) {
+            background: rgba(255,215,0,0.1);
+            border-color: rgba(255,215,0,0.3);
+            transform: translateY(-2px);
+        }
+
+        /* লোডিং */
+        .loading {
+            text-align: center;
+            padding: 60px;
+        }
+
+        .loading-spinner {
+            width: 45px;
+            height: 45px;
+            margin: 0 auto 20px;
+            border: 3px solid rgba(255,215,0,0.2);
+            border-top: 3px solid #ffd700;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* কন্টেন্ট */
+        .content {
+            padding: 0 16px 100px 16px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* কার্ড ডিজাইন */
+        .card {
+            background: rgba(17,25,45,0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            margin-bottom: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(255,215,0,0.08);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: rgba(255,215,0,0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,215,0,0.03);
+        }
+
+        .card-header h3 {
+            font-size: 17px;
+            font-weight: 600;
+            color: #ffd700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header .toggle-icon {
+            color: #ffd700;
+            transition: transform 0.3s;
+            font-size: 18px;
+        }
+
+        .card-header.collapsed .toggle-icon {
+            transform: rotate(-90deg);
+        }
+
+        .card-content {
+            padding: 0 18px 18px 18px;
+            transition: all 0.3s;
+        }
+
+        .card-content.collapsed {
+            display: none;
+        }
+
+        /* আইটেম গ্রিড */
+        .items-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .item-card {
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s;
+            border: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer;
+        }
+
+        .item-card:hover {
+            background: rgba(255,215,0,0.08);
+            border-color: rgba(255,215,0,0.3);
+            transform: translateX(8px);
+        }
+
+        .item-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+        }
+
+        .item-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,215,0,0.05));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .item-details {
+            flex: 1;
+        }
+
+        .item-title {
+            font-size: 15px;
+            font-weight: 500;
+            color: #e2e8f0;
+        }
+
+        .item-badge {
+            font-size: 9px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: rgba(255,215,0,0.12);
+            color: #ffd700;
+            display: inline-block;
+            margin-top: 5px;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .play-btn { color: #4caf50; }
+        .lyrics-btn { color: #ffd700; }
+
+        .action-btn:hover {
+            transform: scale(1.08);
+            background: rgba(255,215,0,0.15);
+        }
+
+        /* মডাল */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(15px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #0f172a;
+            border-radius: 28px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: modalSlide 0.3s ease;
+            border: 1px solid rgba(255,215,0,0.15);
+        }
+
+        .modal-content.wide {
+            max-width: 600px;
+        }
+
+        .video-modal {
+            max-width: 90%;
+            width: 750px;
+        }
+
+        .lyrics-modal {
+            max-width: 550px;
+            width: 90%;
+        }
+
+        @keyframes modalSlide {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            border-bottom: 1px solid rgba(255,215,0,0.1);
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            color: #ffd700;
+        }
+
+        .close {
+            font-size: 28px;
+            cursor: pointer;
+            color: rgba(255,255,255,0.5);
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #ffd700;
+        }
+
+        /* রিলিক্স স্টাইল */
+        .lyrics-container {
+            padding: 25px;
+        }
+
+        .lyrics-text-section {
+            background: rgba(0,0,0,0.3);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,215,0,0.1);
+        }
+
+        .lyrics-text-section h3 {
+            color: #ffd700;
+            font-size: 14px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lyrics-line {
+            padding: 8px;
+            font-size: 16px;
+            line-height: 1.8;
+            color: #cbd5e1;
+            border-bottom: 1px dashed rgba(255,215,0,0.08);
+            text-align: center;
+        }
+
+        .video-link-section {
+            background: rgba(255,215,0,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(255,215,0,0.15);
+        }
+
+        .video-link-section h3 {
+            color: #ffd700;
+            font-size: 14px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .video-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255,255,255,0.05);
+            padding: 12px 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #ffffff;
+            transition: all 0.3s;
+            border: 1px solid rgba(255,215,0,0.1);
+            cursor: pointer;
+        }
+
+        .video-link:hover {
+            background: rgba(255,215,0,0.1);
+            border-color: #ffd700;
+            transform: translateX(5px);
+        }
+
+        .video-link .link-text {
+            flex: 1;
+            font-size: 13px;
+            word-break: break-all;
+            color: #90caf9;
+        }
+
+        .video-link .watch-btn {
+            background: linear-gradient(135deg, #ffd700, #ffb347);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            color: #0a0f1a;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* ফর্ম স্টাইল */
+        .form-input, .form-select, .form-textarea {
+            width: calc(100% - 40px);
+            margin: 12px 20px;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,215,0,0.15);
+            border-radius: 14px;
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: #ffd700;
+            background: rgba(255,255,255,0.08);
+        }
+
+        .btn-primary {
+            width: calc(100% - 40px);
+            margin: 12px 20px 20px;
+            padding: 12px;
+            background: linear-gradient(135deg, #ffd700, #ffb347);
+            border: none;
+            border-radius: 14px;
+            color: #0a0f1a;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255,215,0,0.3);
+        }
+
+        /* ট্যাব */
+        .tabs {
+            display: flex;
+            padding: 0 20px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,215,0,0.1);
+            color: #cbd5e1;
+            cursor: pointer;
+            border-radius: 14px 14px 0 0;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .tab.active {
+            background: rgba(255,215,0,0.1);
+            color: #ffd700;
+        }
+
+        .tab-pane {
+            padding: 20px;
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* এডমিন আইটেম */
+        .admin-item {
+            background: rgba(255,255,255,0.03);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .admin-item-title {
+            font-weight: 600;
+            color: #ffd700;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        .admin-item-meta {
+            font-size: 10px;
+            color: rgba(255,255,255,0.4);
+        }
+
+        .icon-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .icon-btn.edit { color: #ff9800; }
+        .icon-btn.delete { color: #f44336; }
+
+        .fb-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #1877f2;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-size: 13px;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+
+        .fb-link:hover {
+            background: #0d6ad9;
+            transform: scale(1.02);
+        }
+
+        /* ফুটার */
+        .footer {
+            background: #0a0f1a;
+            padding: 25px 20px;
+            text-align: center;
+            border-top: 1px solid rgba(255,215,0,0.1);
+            margin-top: 20px;
+        }
+
+        .footer p {
+            color: rgba(255,255,255,0.4);
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+
+        .footer .creator {
+            color: #ffd700;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 600px) {
+            .content { padding: 0 12px 80px 12px; }
+            .cat-tab { padding: 8px 16px; font-size: 12px; }
+            .item-title { font-size: 13px; }
+            .lyrics-line { font-size: 14px; }
+            .info-btn { padding: 6px 14px; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+<div class="bg-pattern"></div>
+
+<!-- স্প্ল্যাশ স্ক্রিন -->
+<div id="splashScreen" class="splash">
+    <div class="splash-content">
+        <h1>স্বর্গধ্বনি</h1>
+        <div class="author">লেখক - সৈয়্যদ মুহাম্মদ এহসান কাদের কাদেরী</div>
+        <div class="spinner"></div>
+    </div>
+</div>
+
+<!-- মেইন অ্যাপ -->
+<div id="mainApp" style="display: none;">
+    <nav class="navbar">
+        <div class="nav-title">স্বর্গধ্বনি</div>
+        <div class="nav-status">
+            <div id="connectionStatus" class="online-status">🟢 সংযুক্ত</div>
+            <button class="lang-switch" onclick="toggleLanguage()" id="langBtn">🇬🇧 English</button>
+            <div class="three-dots-menu">
+                <button class="three-dots-btn" onclick="toggleThreeDotMenu()">⋮</button>
+                <div id="threeDotMenu" class="dropdown-three">
+                    <div class="dropdown-three-item" onclick="showAuth()">👑 এডমিন প্যানেল</div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- তথ্য বাটন সেকশন - সার্চ বারের উপরে -->
+    <div class="info-buttons">
+        <button class="info-btn" onclick="showUtsarga()">🙏 উৎসর্গ</button>
+        <button class="info-btn" onclick="showLekhok()">📝 লেখকের তথ্য</button>
+    </div>
+
+    <div class="search-container">
+        <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="হামদ, নাত, গজল, মানকাবাত সার্চ করুন..." onkeyup="filterItems()">
+        </div>
+    </div>
+
+    <!-- ক্যাটাগরি ট্যাব -->
+    <div class="category-tabs" id="categoryTabs">
+        <button class="cat-tab active" data-cat="all">🔆 সব</button>
+        <button class="cat-tab" data-cat="hamd">🎵 হামদ</button>
+        <button class="cat-tab" data-cat="nat">🕌 নাত</button>
+        <button class="cat-tab" data-cat="gazal">🎤 গজল</button>
+        <button class="cat-tab" data-cat="mankabat">⭐ মানকাবাত</button>
+    </div>
+
+    <div id="loadingIndicator" class="loading" style="display: none;">
+        <div class="loading-spinner"></div>
+        <p style="color: rgba(255,255,255,0.5);">লোড হচ্ছে...</p>
+    </div>
+
+    <div class="content" id="contentArea"></div>
+
+    <div class="footer">
+        <p>رَبِّ زِدْنِي عِلْمًا</p>
+        <p style="font-size: 10px;">সূরা ত্ব-হা, ২০:১১৪</p>
+        <div class="creator">✨ created by Mohammed Imteaz Hossen Ifti ✨</div>
+    </div>
+</div>
+
+<!-- উৎসর্গ মডাল -->
+<div id="utsargaModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>🙏 উৎসর্গ</h2>
+            <span class="close" onclick="closeUtsarga()">&times;</span>
+        </div>
+        <div style="padding: 20px; line-height: 1.8;" id="utsargaText"></div>
+    </div>
+</div>
+
+<!-- লেখকের তথ্য মডাল -->
+<div id="lekhokModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>📝 লেখকের তথ্য</h2>
+            <span class="close" onclick="closeLekhok()">&times;</span>
+        </div>
+        <div style="padding: 20px; line-height: 1.8; white-space: pre-wrap;" id="lekhokText"></div>
+        <div id="fbLinkContainer" style="padding: 0 20px 20px 20px;"></div>
+    </div>
+</div>
+
+<!-- এডমিন লগইন -->
+<div id="authModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>🔐 এডমিন লগইন</h2>
+            <span class="close" onclick="closeAuth()">&times;</span>
+        </div>
+        <input type="password" id="adminPassword" placeholder="পাসওয়ার্ড লিখুন" class="form-input">
+        <button class="btn-primary" onclick="checkAdminLogin()">প্রবেশ করুন</button>
+    </div>
+</div>
+
+<!-- এডমিন প্যানেল -->
+<div id="adminModal" class="modal">
+    <div class="modal-content wide">
+        <div class="modal-header">
+            <h2>⚙️ এডমিন কন্ট্রোল প্যানেল</h2>
+            <span class="close" onclick="closeAdminPanel()">&times;</span>
+        </div>
+        <div class="tabs">
+            <button class="tab" onclick="adminTab('info')">📝 তথ্য</button>
+            <button class="tab" onclick="adminTab('add')">➕ আইটেম</button>
+            <button class="tab" onclick="adminTab('list')">📋 লিস্ট</button>
+            <button class="tab" onclick="adminTab('section')">📑 সেকশন</button>
+        </div>
+        
+        <div id="infoTab" class="tab-pane">
+            <h3 style="color:#ffd700; margin-bottom:10px;">🙏 উৎসর্গ</h3>
+            <textarea id="editUtsarga" placeholder="উৎসর্গ টেক্সট" class="form-textarea" rows="3"></textarea>
+            
+            <h3 style="color:#ffd700; margin-bottom:10px; margin-top:15px;">📝 লেখকের তথ্য</h3>
+            <textarea id="editLekhok" placeholder="লেখকের তথ্য" class="form-textarea" rows="3"></textarea>
+            
+            <h3 style="color:#ffd700; margin-bottom:10px; margin-top:15px;">👨‍💻 ডেভেলপার তথ্য</h3>
+            <textarea id="editDeveloper" placeholder="ডেভেলপার তথ্য" class="form-textarea" rows="3"></textarea>
+            
+            <h3 style="color:#ffd700; margin-bottom:10px; margin-top:15px;">📘 লেখকের ফেসবুক আইডি</h3>
+            <input type="text" id="editFacebookUrl" placeholder="ফেসবুক প্রোফাইল লিংক (https://facebook.com/...)" class="form-input">
+            
+            <button class="btn-primary" onclick="saveInfo()">💾 তথ্য সংরক্ষণ করুন</button>
+        </div>
+        
+        <div id="addTab" class="tab-pane">
+            <select id="categorySelect" class="form-select">
+                <option value="hamd">🎵 হামদ</option>
+                <option value="nat">🕌 নাত</option>
+                <option value="gazal">🎤 গজল</option>
+                <option value="mankabat">⭐ মানকাবাত</option>
+            </select>
+            <select id="mediaTypeSelect" class="form-select">
+                <option value="both">🎬 ভিডিও + 📝 রিলিক্স</option>
+                <option value="video">🎬 শুধু ভিডিও</option>
+                <option value="lyrics">📝 শুধু রিলিক্স</option>
+            </select>
+            <input type="text" id="itemTitle" placeholder="শিরোনাম" class="form-input">
+            <input type="text" id="videoUrl" placeholder="ইউটিউব ভিডিও লিংক" class="form-input">
+            <textarea id="lyricsText" placeholder="রিলিক্স টেক্সট (গানের কথা)" class="form-textarea" rows="5"></textarea>
+            <button class="btn-primary" onclick="addItem()">➕ আইটেম যোগ করুন</button>
+        </div>
+        
+        <div id="listTab" class="tab-pane">
+            <div id="adminItemList"></div>
+        </div>
+        
+        <div id="sectionTab" class="tab-pane">
+            <div id="sectionControlList"></div>
+            <input type="text" id="newSectionName" placeholder="নতুন সেকশনের নাম" class="form-input">
+            <button class="btn-primary" onclick="addNewSection()">➕ নতুন সেকশন যোগ করুন</button>
+        </div>
+    </div>
+</div>
+
+<!-- ভিডিও প্লেয়ার -->
+<div id="videoModal" class="modal">
+    <div class="modal-content video-modal">
+        <div class="modal-header">
+            <h2 id="videoTitle">🎬 ভিডিও প্লেয়ার</h2>
+            <span class="close" onclick="closeVideo()">&times;</span>
+        </div>
+        <div id="youtubePlayer" style="padding: 16px;"></div>
+    </div>
+</div>
+
+<!-- রিলিক্স মডাল -->
+<div id="lyricsModal" class="modal">
+    <div class="modal-content lyrics-modal">
+        <div class="modal-header">
+            <h2 id="lyricsTitle">📝 রিলিক্স</h2>
+            <span class="close" onclick="closeLyrics()">&times;</span>
+        </div>
+        <div id="lyricsContent" class="lyrics-container"></div>
+    </div>
+</div>
+
+<script>
+    // Firebase
+    const firebaseConfig = { databaseURL: "https://sorgodoni-default-rtdb.asia-southeast1.firebasedatabase.app/" };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const dbRef = database.ref('/swargadhoni_v3');
+
+    let items = [];
+    let sections = ['hamd', 'nat', 'gazal', 'mankabat'];
+    let sectionNames = { 'hamd': 'হামদ', 'nat': 'নাত', 'gazal': 'গজল', 'mankabat': 'মানকাবাত' };
+    let utsargaText = "পবিত্র মদিনা শরীফ ও সকল ইসলাম প্রেমীদের প্রতি উৎসর্গিত।\nসকল শহীদ ও নবীদের প্রতি রইলো সালাম।";
+    let lekhokText = "সৈয়্যদ মুহাম্মদ এহসান কাদের কাদেরী\nপ্রখ্যাত ইসলামি সাহিত্যিক ও গবেষক\nইসলামি সঙ্গীত ও কবিতায় বিশেষ অবদান।";
+    let developerText = "মোহাম্মদ ইমতিয়াজ হোসেন ইফতি\nপ্রধান ডেভেলপার\n📧 imteaz@example.com\n📞 01826820186";
+    let facebookUrl = "https://facebook.com/";
+    
+    let isAdminLoggedIn = false;
+    let isOnline = true;
+    let currentLanguage = 'bn';
+    let currentCategory = 'all';
+
+    function loadDataFromFirebase() {
+        showLoading(true);
+        database.goOnline();
+        dbRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                items = data.items || [];
+                sections = data.sections || ['hamd', 'nat', 'gazal', 'mankabat'];
+                sectionNames = data.sectionNames || { 'hamd': 'হামদ', 'nat': 'নাত', 'gazal': 'গজল', 'mankabat': 'মানকাবাত' };
+                utsargaText = data.utsargaText || utsargaText;
+                lekhokText = data.lekhokText || lekhokText;
+                developerText = data.developerText || developerText;
+                facebookUrl = data.facebookUrl || facebookUrl;
+                backupToLocal();
+                renderContent();
+            } else loadFromLocalBackup();
+            showLoading(false);
+            updateConnectionStatus(true);
+        }, (error) => { updateConnectionStatus(false); loadFromLocalBackup(); showLoading(false); });
+    }
+
+    function backupToLocal() {
+        localStorage.setItem('swargadhoni_backup_v3', JSON.stringify({ items, sections, sectionNames, utsargaText, lekhokText, developerText, facebookUrl }));
+    }
+
+    function loadFromLocalBackup() {
+        const backup = localStorage.getItem('swargadhoni_backup_v3');
+        if (backup) {
+            const data = JSON.parse(backup);
+            items = data.items || [];
+            sections = data.sections || ['hamd', 'nat', 'gazal', 'mankabat'];
+            sectionNames = data.sectionNames || { 'hamd': 'হামদ', 'nat': 'নাত', 'gazal': 'গজল', 'mankabat': 'মানকাবাত' };
+            utsargaText = data.utsargaText || utsargaText;
+            lekhokText = data.lekhokText || lekhokText;
+            developerText = data.developerText || developerText;
+            facebookUrl = data.facebookUrl || facebookUrl;
+            renderContent();
+        } else setDefaultData();
+    }
+
+    function setDefaultData() {
+        items = [
+            { id: '1', title: 'আল্লাহর প্রশংসা', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', lyrics: 'আল্লাহর প্রশংসা\nসর্বশক্তিমান আল্লাহ\nতিনি এক ও অদ্বিতীয়\n\nতিনি সবার পালনকর্তা\nদয়াময় ও ক্ষমাশীল\nতার নাম জপি সকাল সন্ধ্যা', mediaType: 'both', category: 'hamd' },
+            { id: '2', title: 'মহান আল্লাহ', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', lyrics: 'মহান আল্লাহ\nতোমার নাম জপি\nদয়া করো হে খোদা\n\nতোমার রহমত চাই\nতোমার মাগফেরাত চাই\nআমাদের ক্ষমা করো হে আল্লাহ', mediaType: 'both', category: 'hamd' },
+            { id: '3', title: 'নাতে রাসূল (সা.)', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', lyrics: 'সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম\nআমাদের নবী মুহাম্মদ\nসারা বিশ্বের রহমত\n\nতাঁর আদর্শে জীবন গড়ি\nতাঁর সুন্নত পালন করি\nতাঁর উম্মত হতে চাই', mediaType: 'both', category: 'nat' },
+            { id: '4', title: 'মদিনা মদিনা', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', lyrics: 'মদিনা মদিনা মদিনা\nতোমার নামে প্রাণ ভরে\nরাসূলের শহর মদিনা\n\nদেখতে পাবো কি আমি\nএকবার মদিনা নগরী\nরাসূলের রওজা শরীফ', mediaType: 'both', category: 'nat' },
+            { id: '5', title: 'তুমি আসবে বলে', videoUrl: '', lyrics: 'তুমি আসবে বলে\nবসে আছি পথ চেয়ে\nকবে আসবে হে নবী\nদেখাবে মদিনা মোরে\n\nআমি পাপী মানুষ\nতোমার দরজায় এসেছি\nক্ষমা করো হে নবী\nআমার সকল গুনাহ', mediaType: 'lyrics', category: 'gazal' },
+            { id: '6', title: 'ছব্দুর কেবলা তৈয়ব শাহু', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', lyrics: 'ছব্দুর কেবলা তৈয়ব শাহু\nআওলিয়া আল্লাহর নাম\nতাদের নাম উচ্চারণে\nশান্তি হয় মনের\n\nআল্লাহর প্রিয় বান্দা\nদুনিয়ার মোহ ত্যাগী\nতাদের পদচিহ্নে চলি\nসত্যের পথের যাত্রী', mediaType: 'both', category: 'mankabat' }
+        ];
+        saveToFirebase();
+        renderContent();
+    }
+
+    function saveToFirebase() {
+        if (!isOnline) return;
+        dbRef.set({ items, sections, sectionNames, utsargaText, lekhokText, developerText, facebookUrl, lastUpdated: new Date().toISOString() }).then(() => backupToLocal());
+    }
+
+    function saveInfo() {
+        utsargaText = document.getElementById('editUtsarga').value;
+        lekhokText = document.getElementById('editLekhok').value;
+        developerText = document.getElementById('editDeveloper').value;
+        facebookUrl = document.getElementById('editFacebookUrl').value;
+        saveToFirebase();
+        renderContent();
+        alert('✅ তথ্য সংরক্ষণ করা হয়েছে!');
+    }
+
+    function updateConnectionStatus(connected) {
+        isOnline = connected;
+        const statusDiv = document.getElementById('connectionStatus');
+        if (statusDiv) {
+            statusDiv.innerHTML = connected ? '🟢 সংযুক্ত' : '🔴 অফলাইন';
+            statusDiv.classList.toggle('offline', !connected);
+        }
+    }
+
+    function showLoading(show) {
+        const loader = document.getElementById('loadingIndicator');
+        const content = document.getElementById('contentArea');
+        if (loader) loader.style.display = show ? 'block' : 'none';
+        if (content) content.style.display = show ? 'none' : 'block';
+    }
+
+    function toggleLanguage() {
+        currentLanguage = currentLanguage === 'bn' ? 'en' : 'bn';
+        const btn = document.getElementById('langBtn');
+        const searchInput = document.getElementById('searchInput');
+        
+        if (currentLanguage === 'en') {
+            btn.innerHTML = '🇧🇩 বাংলা';
+            searchInput.placeholder = 'Search Hamd, Nat, Gazal, Mankabat...';
+        } else {
+            btn.innerHTML = '🇬🇧 English';
+            searchInput.placeholder = 'হামদ, নাত, গজল, মানকাবাত সার্চ করুন...';
+        }
+        renderContent();
+    }
+
+    function toggleThreeDotMenu() {
+        const menu = document.getElementById('threeDotMenu');
+        menu.classList.toggle('show');
+    }
+
+    function showUtsarga() {
+        document.getElementById('utsargaText').innerHTML = escapeHtml(utsargaText).replace(/\n/g, '<br>');
+        document.getElementById('utsargaModal').style.display = 'flex';
+    }
+
+    function closeUtsarga() {
+        document.getElementById('utsargaModal').style.display = 'none';
+    }
+
+    function showLekhok() {
+        document.getElementById('lekhokText').innerHTML = escapeHtml(lekhokText).replace(/\n/g, '<br>');
+        const fbContainer = document.getElementById('fbLinkContainer');
+        if (facebookUrl && facebookUrl !== 'https://facebook.com/' && facebookUrl !== '') {
+            fbContainer.innerHTML = `<a href="${facebookUrl}" target="_blank" class="fb-link">📘 ফেসবুকে লেখক</a>`;
+        } else {
+            fbContainer.innerHTML = '';
+        }
+        document.getElementById('lekhokModal').style.display = 'flex';
+    }
+
+    function closeLekhok() {
+        document.getElementById('lekhokModal').style.display = 'none';
+    }
+
+    window.onload = function() {
+        loadDataFromFirebase();
+        setTimeout(() => {
+            document.getElementById('splashScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+        }, 2000);
+        
+        document.querySelectorAll('.cat-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                currentCategory = this.dataset.cat;
+                renderContent();
+            });
+        });
+    };
+
+    window.addEventListener('online', () => { updateConnectionStatus(true); loadDataFromFirebase(); });
+    window.addEventListener('offline', () => { updateConnectionStatus(false); loadFromLocalBackup(); });
+
+    window.onclick = function(e) {
+        if (!e.target.closest('.three-dots-menu')) {
+            const menu = document.getElementById('threeDotMenu');
+            if (menu) menu.classList.remove('show');
+        }
+        if (e.target.classList.contains('modal')) e.target.style.display = 'none';
+    }
+
+    function renderContent() {
+        const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+        const contentArea = document.getElementById('contentArea');
+        
+        let filteredItems = items;
+        if (currentCategory !== 'all') {
+            filteredItems = filteredItems.filter(item => item.category === currentCategory);
+        }
+        if (searchQuery) {
+            filteredItems = filteredItems.filter(item => item.title.toLowerCase().includes(searchQuery));
+        }
+        
+        const grouped = {};
+        filteredItems.forEach(item => {
+            if (!grouped[item.category]) grouped[item.category] = [];
+            grouped[item.category].push(item);
+        });
+        
+        if (Object.keys(grouped).length === 0) {
+            contentArea.innerHTML = `<div style="text-align:center;padding:60px;color:rgba(255,255,255,0.3);">🔍 ${currentLanguage === 'en' ? 'No items found' : 'কোনো আইটেম পাওয়া যায়নি'}</div>`;
+            return;
+        }
+        
+        let html = '';
+        for (let cat of sections) {
+            if (!grouped[cat]) continue;
+            html += `
+                <div class="card">
+                    <div class="card-header" onclick="toggleCard(this)">
+                        <h3>${currentLanguage === 'en' ? getEnglishName(cat) : sectionNames[cat]}</h3>
+                        <span class="toggle-icon">▼</span>
+                    </div>
+                    <div class="card-content">
+                        <div class="items-grid">
+                            ${grouped[cat].map(item => `
+                                <div class="item-card" onclick="showItemDetails('${item.id}')">
+                                    <div class="item-info">
+                                        <div class="item-icon">${getCategoryIcon(item.category)}</div>
+                                        <div class="item-details">
+                                            <div class="item-title">${escapeHtml(item.title)}</div>
+                                            <span class="item-badge">${currentLanguage === 'en' ? getEnglishName(item.category) : sectionNames[item.category]}</span>
+                                        </div>
+                                    </div>
+                                    <div class="item-actions">
+                                        ${item.videoUrl && (item.mediaType === 'both' || item.mediaType === 'video') ? `<button class="action-btn play-btn" onclick="event.stopPropagation(); playVideo('${item.videoUrl}', '${escapeHtml(item.title)}')">▶️</button>` : ''}
+                                        <button class="action-btn lyrics-btn" onclick="event.stopPropagation(); showItemDetails('${item.id}')">📖</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        contentArea.innerHTML = html;
+    }
+    
+    function getCategoryIcon(cat) {
+        const icons = { 'hamd': '🕌', 'nat': '⭐', 'gazal': '🎵', 'mankabat': '📿' };
+        return icons[cat] || '🎵';
+    }
+    
+    function showItemDetails(itemId) {
+        const item = items.find(i => i.id === itemId);
+        if (!item) {
+            alert('আইটেম পাওয়া যায়নি!');
+            return;
+        }
+        
+        document.getElementById('lyricsTitle').innerHTML = `📝 ${item.title} - রিলিক্স`;
+        
+        const lines = (item.lyrics || 'কোনো রিলিক্স টেক্সট নেই').split('\n');
+        let lyricsHtml = '';
+        lines.forEach(line => { 
+            if (line.trim()) lyricsHtml += `<div class="lyrics-line">${escapeHtml(line)}</div>`; 
+            else lyricsHtml += '<br>'; 
+        });
+        
+        let videoHtml = '';
+        if (item.videoUrl) {
+            videoHtml = `
+                <div class="video-link-section">
+                    <h3>🎬 ইউটিউব ভিডিও লিংক</h3>
+                    <div class="video-link" onclick="playVideo('${item.videoUrl}', '${escapeHtml(item.title)}')">
+                        <span>▶️</span>
+                        <span class="link-text">${escapeHtml(item.videoUrl)}</span>
+                        <button class="watch-btn">দেখুন</button>
+                    </div>
+                </div>
+            `;
+        } else {
+            videoHtml = `
+                <div class="video-link-section">
+                    <h3>🎬 ভিডিও লিংক</h3>
+                    <div style="padding: 15px; text-align: center; color: rgba(255,255,255,0.5);">
+                        ⚠️ এই আইটেমের জন্য কোনো ভিডিও লিংক নেই
+                    </div>
+                </div>
+            `;
+        }
+        
+        const fullHtml = `
+            <div class="lyrics-text-section">
+                <h3>📖 গানের কথা / রিলিক্স</h3>
+                ${lyricsHtml}
+            </div>
+            ${videoHtml}
+        `;
+        
+        document.getElementById('lyricsContent').innerHTML = fullHtml;
+        document.getElementById('lyricsModal').style.display = 'flex';
+    }
+    
+    function getEnglishName(cat) {
+        const names = { 'hamd': 'Hamd', 'nat': 'Naat', 'gazal': 'Gazal', 'mankabat': 'Mankabat' };
+        return names[cat] || cat;
+    }
+
+    function toggleCard(header) {
+        header.classList.toggle('collapsed');
+        header.nextElementSibling.classList.toggle('collapsed');
+    }
+
+    function filterItems() { renderContent(); }
+    
+    function closeLyrics() { document.getElementById('lyricsModal').style.display = 'none'; }
+    
+    function extractYouTubeId(url) {
+        if (!url) return '';
+        if (url.includes('/embed/')) return url.split('/embed/')[1].split('?')[0];
+        if (url.includes('youtube.com/watch?v=')) return url.split('v=')[1].split('&')[0];
+        if (url.includes('youtu.be/')) return url.split('youtu.be/')[1].split('?')[0];
+        return url;
+    }
+    
+    function playVideo(url, title) {
+        if (!url) { alert('⚠️ ভিডিও নেই!'); return; }
+        document.getElementById('videoTitle').innerHTML = `🎬 ${title}`;
+        const videoId = extractYouTubeId(url);
+        document.getElementById('youtubePlayer').innerHTML = `<iframe width="100%" height="300" src="https://www.youtube.com/embed/${videoId}?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:16px;"></iframe>`;
+        document.getElementById('videoModal').style.display = 'flex';
+    }
+    
+    function closeVideo() { document.getElementById('videoModal').style.display = 'none'; document.getElementById('youtubePlayer').innerHTML = ''; }
+    
+    function showAuth() { document.getElementById('authModal').style.display = 'flex'; }
+    function closeAuth() { document.getElementById('authModal').style.display = 'none'; document.getElementById('adminPassword').value = ''; }
+    
+    function checkAdminLogin() {
+        if (document.getElementById('adminPassword').value === 'Ahsan@1992') {
+            isAdminLoggedIn = true;
+            closeAuth();
+            showAdminPanel();
+        } else alert('❌ ভুল পাসওয়ার্ড!');
+    }
+    
+    function showAdminPanel() {
+        if (!isAdminLoggedIn) return;
+        document.getElementById('adminModal').style.display = 'flex';
+        adminTab('info');
+        document.getElementById('editUtsarga').value = utsargaText;
+        document.getElementById('editLekhok').value = lekhokText;
+        document.getElementById('editDeveloper').value = developerText;
+        document.getElementById('editFacebookUrl').value = facebookUrl;
+        loadAdminList();
+        loadSectionControl();
+    }
+    
+    function closeAdminPanel() { document.getElementById('adminModal').style.display = 'none'; }
+    
+    function adminTab(tab) {
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        if (tab === 'info') { document.getElementById('infoTab').classList.add('active'); document.querySelectorAll('.tab')[0].classList.add('active'); }
+        else if (tab === 'add') { document.getElementById('addTab').classList.add('active'); document.querySelectorAll('.tab')[1].classList.add('active'); }
+        else if (tab === 'list') { document.getElementById('listTab').classList.add('active'); document.querySelectorAll('.tab')[2].classList.add('active'); loadAdminList(); }
+        else if (tab === 'section') { document.getElementById('sectionTab').classList.add('active'); document.querySelectorAll('.tab')[3].classList.add('active'); loadSectionControl(); }
+    }
+    
+    function loadAdminList() {
+        let html = '';
+        items.forEach(item => {
+            html += `<div class="admin-item"><div><div class="admin-item-title">${escapeHtml(item.title)}</div><div class="admin-item-meta">${sectionNames[item.category]} | ${item.mediaType}</div></div><div><button class="icon-btn edit" onclick="editItem('${item.id}')">✏️</button><button class="icon-btn delete" onclick="deleteItem('${item.id}')">🗑️</button></div></div>`;
+        });
+        if (!items.length) html = '<div style="text-align:center;padding:30px;color:rgba(255,255,255,0.3);">📭 কোনো আইটেম নেই</div>';
+        document.getElementById('adminItemList').innerHTML = html;
+    }
+    
+    function loadSectionControl() {
+        let html = '<h3 style="margin-bottom:15px; color:#ffd700;">বর্তমান সেকশন</h3>';
+        sections.forEach(section => {
+            html += `<div class="admin-item"><div><div class="admin-item-title">${sectionNames[section]}</div><div class="admin-item-meta">আইডি: ${section}</div></div><div><button class="icon-btn edit" onclick="editSection('${section}')">✏️</button>${!['hamd','nat','gazal','mankabat'].includes(section) ? `<button class="icon-btn delete" onclick="deleteSection('${section}')">🗑️</button>` : ''}</div></div>`;
+        });
+        document.getElementById('sectionControlList').innerHTML = html;
+    }
+    
+    function addItem() {
+        const category = document.getElementById('categorySelect').value;
+        const mediaType = document.getElementById('mediaTypeSelect').value;
+        const title = document.getElementById('itemTitle').value.trim();
+        let videoUrl = document.getElementById('videoUrl').value.trim();
+        const lyrics = document.getElementById('lyricsText').value.trim();
+        if (!title) { alert('⚠️ শিরোনাম দিন!'); return; }
+        if ((mediaType === 'both' || mediaType === 'video') && !videoUrl) { alert('⚠️ ভিডিও লিংক দিন!'); return; }
+        if ((mediaType === 'both' || mediaType === 'lyrics') && !lyrics) { alert('⚠️ রিলিক্স টেক্সট দিন!'); return; }
+        if (videoUrl && (videoUrl.includes('youtube.com/watch?v=') || videoUrl.includes('youtu.be/'))) videoUrl = `https://www.youtube.com/embed/${extractYouTubeId(videoUrl)}`;
+        items.push({ id: Date.now().toString(), title, videoUrl: videoUrl || '', lyrics: lyrics || '', mediaType, category });
+        saveToFirebase();
+        document.getElementById('itemTitle').value = '';
+        document.getElementById('videoUrl').value = '';
+        document.getElementById('lyricsText').value = '';
+        alert('✅ আইটেম যোগ করা হয়েছে!');
+        renderContent();
+        loadAdminList();
+    }
+    
+    function editItem(id) {
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+        const newTitle = prompt('নতুন শিরোনাম:', item.title);
+        if (newTitle) {
+            item.title = newTitle;
+            if (item.mediaType !== 'lyrics') { const newVideo = prompt('ভিডিও লিংক:', item.videoUrl); if (newVideo !== null) item.videoUrl = newVideo; }
+            if (item.mediaType !== 'video') { const newLyrics = prompt('রিলিক্স টেক্সট:', item.lyrics); if (newLyrics !== null) item.lyrics = newLyrics; }
+            saveToFirebase();
+            renderContent();
+            loadAdminList();
+            alert('✏️ আপডেট করা হয়েছে!');
+        }
+    }
+    
+    function deleteItem(id) {
+        if (confirm('🗑️ আইটেম মুছবেন?')) {
+            items = items.filter(i => i.id !== id);
+            saveToFirebase();
+            renderContent();
+            loadAdminList();
+            alert('✅ মুছে ফেলা হয়েছে!');
+        }
+    }
+    
+    function editSection(sectionId) {
+        const newName = prompt('সেকশনের নতুন নাম:', sectionNames[sectionId]);
+        if (newName) { sectionNames[sectionId] = newName; saveToFirebase(); renderContent(); loadSectionControl(); alert('✅ আপডেট হয়েছে!'); }
+    }
+    
+    function deleteSection(sectionId) {
+        if (confirm(`"${sectionNames[sectionId]}" সেকশন মুছবেন? সব আইটেম মুছে যাবে।`)) {
+            sections = sections.filter(s => s !== sectionId);
+            delete sectionNames[sectionId];
+            items = items.filter(i => i.category !== sectionId);
+            saveToFirebase();
+            renderContent();
+            loadSectionControl();
+            alert('✅ সেকশন মুছে ফেলা হয়েছে!');
+        }
+    }
+    
+    function addNewSection() {
+        const newName = document.getElementById('newSectionName').value.trim();
+        if (!newName) { alert('নাম দিন!'); return; }
+        const sectionId = 'custom_' + Date.now();
+        sections.push(sectionId);
+        sectionNames[sectionId] = newName;
+        saveToFirebase();
+        renderContent();
+        loadSectionControl();
+        document.getElementById('newSectionName').value = '';
+        alert('✅ নতুন সেকশন যোগ হয়েছে!');
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+</script>
+</body>
+</html>
